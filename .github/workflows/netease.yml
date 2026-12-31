@@ -1,0 +1,80 @@
+name: Update NetEase Music Card
+
+on:
+  schedule:
+    - cron: '0 4 * * *' # 每天自动更新一次
+  workflow_dispatch:    # 也可以随时手动点一下刷新
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate music.svg
+        run: |
+          python3 - << 'EOF'
+          import json, urllib.request, html
+
+          UID = "1685328885"
+          url = f"https://music.163.com/api/v1/play/record?uid={UID}&type=1"
+          req = urllib.request.Request(url, headers={
+              "User-Agent": "Mozilla/5.0",
+              "Referer": "https://music.163.com/"
+          })
+
+          items = []
+          try:
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  data = json.loads(resp.read().decode("utf-8"))
+              for entry in data.get("weekData", [])[:5]:
+                  song = entry.get("song", {})
+                  name = song.get("name", "Unknown")
+                  artists = " / ".join(a.get("name", "") for a in song.get("ar", []))
+                  count = entry.get("playCount", 0)
+                  items.append((name, artists, count))
+          except Exception as e:
+              print("Fetch failed:", e)
+
+          rows = []
+          y = 58
+          if not items:
+              rows.append(f'<text x="20" y="{y}" fill="#9ca3af" font-size="13">暂无公开的最近 7 天听歌记录</text>')
+          else:
+              for i, (name, artists, count) in enumerate(items, 1):
+                  title = html.escape(f"{name}")
+                  sub = html.escape(f"{artists}")
+                  cnt = f"{count} 次" if count else ""
+                  rows.append(
+                      f'<text x="20" y="{y}" fill="#6b7280" font-size="12" font-family="monospace">0{i}</text>'
+                      f'<text x="46" y="{y}" fill="#e5e7eb" font-size="13" font-weight="500">{title}</text>'
+                      f'<text x="46" y="{y+16}" fill="#9ca3af" font-size="11">{sub}</text>'
+                      f'<text x="400" y="{y+6}" fill="#6b7280" font-size="11" text-anchor="end">{cnt}</text>'
+                  )
+                  y += 42
+
+          height = max(100, 44 + len(items) * 42 + 12)
+          svg = f'''<svg width="420" height="{height}" viewBox="0 0 420 {height}" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <style>
+              text {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }}
+            </style>
+            <rect x="0.5" y="0.5" width="419" height="{height-1}" rx="10" fill="#111111" fill-opacity="0.7" stroke="#ffffff" stroke-opacity="0.08"/>
+            <circle cx="24" cy="24" r="4" fill="#c20c0c" fill-opacity="0.85"/>
+            <text x="36" y="28" fill="#d1d5db" font-size="12" font-weight="600" letter-spacing="0.5">RECENTLY PLAYED · 7 DAYS</text>
+            {"".join(rows)}
+          </svg>'''
+
+          with open("music.svg", "w", encoding="utf-8") as f:
+              f.write(svg)
+          EOF
+
+      - name: Commit music.svg
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add music.svg
+          git diff --cached --quiet || git commit -m "chore: update netease music card"
+          git push
