@@ -1,0 +1,9 @@
+<svg width="420" height="100" viewBox="0 0 420 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  </style>
+  <rect x="0.5" y="0.5" width="419" height="99" rx="10" fill="#111111" fill-opacity="0.7" stroke="#ffffff" stroke-opacity="0.08"/>
+  <circle cx="24" cy="24" r="4" fill="#c20c0c" fill-opacity="0.85"/>
+  <text x="36" y="28" fill="#d1d5db" font-size="12" font-weight="600" letter-spacing="0.5">RECENTLY PLAYED · 7 DAYS</text>
+  <text x="20" y="58" fill="#9ca3af" font-size="13">暂无公开的最近 7 天听歌记录</text>
+</svg>
